@@ -1,0 +1,5 @@
+services:
+  pokemon:
+    image: kailashbadu/pokemon-app:v1.1.1
+    ports:
+      - "80:80"
