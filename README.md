@@ -61,3 +61,95 @@
 
 
 ## phase 4
+
+- now go to promethues and edit premetheus.yml and set alertmanager with its ip (where alert manager is set):port
+- next we need to set the node exporter and blackbox exporter to prometheus to enable prometheus to scrape those metrics
+- edit the prometheus.yml scrape_configs:
+   ```bash
+  - job_name: "node-exporter"
+    static_configs:
+      - targets: ["${EC2_APP_IP}:9100"]
+   ```
+- restart the prometheus , pgrep prometheus then kill 2913
+- check if the node expoter is added to prometheus or not by goin to target > node-exporter
+- now we need to add the balckbox exporter add the blackbox exporter job to scrape_configs: 
+```bash
+ - job_name: "blackbox"
+    metrics_path: /probe
+    params:
+      module: [http_2xx]
+    static_configs:
+      - targets:
+          - "http://32.192.40.51:80"
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: localhost:9115
+```
+- restart the prometheus , pgrep prometheus then kill 2913
+- check if the node expoter is added to prometheus or not by goin to target > blackboc
+- blackbox is added but we can see there the state is downing down.Apllication is runnig but still it is showing down state because. we have not started blackbox exporter
+- cd cd blackbox_exporter
+- ./blackbox_exporter &
+- the balack box exporter is runnig in port 9115 so add it to security group and access it in bworser
+
+## Phase 5 (now we need to setup alert manager)
+
+- cd alertmanager
+- edit alertmanager.yml
+```yml
+global: 
+  resolve_timeout: 5m 
+  smtp_smarthost: "smtp.gmail.com:587" 
+  smtp_from: "kailashbaduatwork@gmail.com" 
+  smtp_auth_username: "kailashbaduatwork@gmail.com" 
+  smtp_auth_password: "agga vava babab ababab" # this is fake app pass enter yours 
+  smtp_require_tls: true 
+ 
+route: 
+  group_by: ["alertname"] 
+  group_wait: 10s 
+  group_interval: 5m 
+  repeat_interval: 1h 
+  receiver: "gmail-alerts" 
+ 
+receivers: 
+  - name: "gmail-alerts" 
+    email_configs: 
+      - to: "kailashbaduatwork@gmail.com" 
+        send_resolved: true 
+ 
+inhibit_rules: 
+  - source_match: 
+      severity: "critical" 
+    target_match: 
+      severity: "warning" 
+    equal: ["alertname", "instance"] 
+```
+
+- for app passowrd https://myaccount.google.com/u/1/apppasswords
+- before that 2fa is turned on
+- restrt the alertmanger
+- restart the prometheus
+- go to promethues dahsboard
+- refresh
+- alerts tabs > we can see there diffrennt alerts siteDwon, INstance Down etc
+
+ 
+
+## phase 6(testting)
+
+- test the siteDown
+- ssh into deployement server
+- docker ompose down
+- the site is down
+- after 1m of the site down the trigger enter to firing state and we should be receiving notification on email
+- the mail comes with firing 
+- i understand wvery servie have the node exporter and the node exporter is runnig continuolsy until the applcaition is down . once the aplication is down the node exporter goes down ..and then the promethues will know about the virtual machine is down
+- prgep node_exporter
+- kill 2486
+- the node exporter is down
+- 
